@@ -11,7 +11,7 @@
   const UP = 1.32, FLAT = 0.12;
   const base0 = { rx: -0.5, ry: 0.35, rz: UP, lift: 0, comp: 0, io: 0, led: 0, ok: 0 };
   const STOPS = [
-    { at: '#home', side: 1, clear: '#home .titres', pose: {} },
+    { at: '#home', side: 0, clear: null, pose: {} },                                                              // posée au-dessus de « À propos »
     { at: '#about', side: -1, clear: '#about .reveal', pose: { rx: 2.75, ry: -0.3, rz: UP - 0.1, led: 1 } },      // dos gravé
     { at: '#work', side: 1, clear: '#work .projets', pose: { rx: -0.6, ry: 0.75, io: 1, led: 1 } },               // broches allumées
     { at: '#experience', side: -1, clear: '#experience ol', pose: { rx: -0.45, ry: -0.5, led: 1 } },
@@ -47,7 +47,8 @@
         i = k; t = clamp(v); yb = end ? top - 14 : top;
       }
       const b = STOPS[i], a = STOPS[Math.max(0, i - 1)], e = ease(t), last = i === STOPS.length - 1;
-      const cross = i ? ease(t / 0.22) * (last ? 1 : 1 - ease((t - 0.78) / 0.22)) : 0; // 1 = dans l'espace vide entre les sections
+      if (!i) yb = STOPS[1].el.getBoundingClientRect().top;
+      const cross = !i ? 1 : (i === 1 ? 1 : ease(t / 0.22)) * (last ? 1 : 1 - ease((t - 0.78) / 0.22)); // 1 = dans l'espace vide entre les sections
       const g = { x: mix(a.x, b.x, e), y: mix(vh * 0.54, yb, cross), size: mix(a.size, b.size, e), op: Math.max(mix(a.rest, b.rest, e) >= 0.999 ? 1 : 0, cross) };
       if (!a.rest || !b.rest) g.op = Math.max(cross, t >= 1 ? b.rest : t <= 0 ? a.rest : 0);
       for (const k in base0) g[k] = mix(i ? a.pose[k] : b.pose[k], b.pose[k], e);
