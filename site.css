@@ -166,3 +166,13 @@ html:lang(fr) #langue span:first-child, html:lang(en) #langue span:last-child { 
 .mentions { max-width: 40rem; margin: 3rem auto 0; text-align: center; font-size: 0.8125rem; line-height: 1.6; color: var(--muted); }
 .mentions summary { cursor: pointer; padding: 0.75rem; }
 .mentions p { margin-top: 0.5rem; }
+/* Ordinateur : contenu resserré (téléphone et tablette inchangés) */
+@media (min-width: 64rem) {
+  .max-w-7xl, .max-w-6xl, .max-w-5xl, #home .dedans { max-width: 62rem; }
+  .max-w-4xl { max-width: 52rem; }
+  .titres p { font-size: 3.1rem; }
+  #home .dedans { padding-block: 3rem; }
+  .portrait { right: 4.5rem; width: clamp(15.5rem, 46vh, 20rem); }
+  .carte .visuel { aspect-ratio: 2.5; }
+  .carte .schema li { font-size: 0.875rem; padding: 0.6rem 0.7rem; }
+}
