@@ -161,3 +161,8 @@ html:lang(fr) #langue span:first-child, html:lang(en) #langue span:last-child { 
 .barre-cv button { flex: none; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; background: #0b1220; color: #fff; }
 .barre-cv a { flex: none; padding: 0.7rem 0.9rem; border-radius: 999px; background: #1d4ed8; color: #fff; font-weight: 600; }
 @media (max-width: 40rem) { .page-cv img.grand { width: 230%; } }
+
+/* Mentions légales */
+.mentions { max-width: 40rem; margin: 3rem auto 0; text-align: center; font-size: 0.8125rem; line-height: 1.6; color: var(--muted); }
+.mentions summary { cursor: pointer; padding: 0.75rem; }
+.mentions p { margin-top: 0.5rem; }
