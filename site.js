@@ -31,7 +31,7 @@
 
   // --- Barre de progression
   const barre = $('#barre');
-  const avance = () => { const h = racine.scrollHeight - racine.clientHeight; barre.style.width = (h > 0 ? racine.scrollTop / h * 100 : 0) + '%'; };
+  const avance = () => { const h = racine.scrollHeight - racine.clientHeight; barre.style.transform = `scaleX(${h > 0 ? racine.scrollTop / h : 0})`; };
   addEventListener('scroll', avance, { passive: true }); addEventListener('resize', avance); avance();
 
   // --- Accueil : les trois domaines défilent une fois, puis s'arrêtent
@@ -166,4 +166,26 @@
   $('button', cv).onclick = () => cv.close();
   cv.onclick = (e) => { if (e.target === cv) cv.close(); };
   cv.addEventListener('close', () => { document.body.style.overflow = ''; });
+
+  // --- Bas de page : si on continue à descendre à la molette, la page s'étire puis revient.
+  // Les téléphones et les Mac le font déjà d'eux-mêmes.
+  if (!matchMedia('(pointer: coarse), (prefers-reduced-motion: reduce)').matches && !/Mac/.test(navigator.platform)) {
+    let tension = 0, dernier = 0, image = 0, etirees = [];
+    const etirer = (t) => {
+      const ordre = t - dernier > 90;                                  // plus de molette : on relâche
+      if (ordre) tension *= 0.86;
+      const fini = tension < 0.004;
+      etirees.forEach(([el, y]) => { el.style.transformOrigin = `50% ${y}px`; el.style.transform = fini ? '' : `scaleY(${1 + tension * 0.09})`; });
+      dispatchEvent(new Event('etire'));
+      if (fini) { tension = 0; etirees = []; image = 0; } else image = requestAnimationFrame(etirer);
+    };
+    addEventListener('wheel', (e) => {
+      if (e.ctrlKey || e.deltaY <= 0 || document.querySelector('dialog[open]')) return;
+      if (racine.scrollTop + racine.clientHeight < racine.scrollHeight - 2) return;
+      if (!etirees.length) etirees = [...$$('#skills, #beyond'), $('#contact')].map((el) => [el, racine.clientHeight - el.getBoundingClientRect().top]);
+      tension += (1 - tension) * Math.min(0.3, e.deltaY * (e.deltaMode ? 30 : 1) / 450);
+      dernier = performance.now();
+      if (!image) image = requestAnimationFrame(etirer);
+    }, { passive: true });
+  }
 }

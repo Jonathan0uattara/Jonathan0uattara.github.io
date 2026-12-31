@@ -23,7 +23,7 @@
 
   function start() {
     const host = document.createElement('div'); host.className = 'esp-voyage'; host.setAttribute('aria-hidden', 'true');
-    let board, raf = 0, last = 0, moved = 0, cur = null, flash = 0, mx = 0, my = 0, lx = 0, ly = 0;
+    let board, raf = 0, last = 0, moved = 0, cur = null, flash = 0, mx = 0, my = 0, lx = 0, ly = 0, sy = scrollY, images = 0, duree = 0, qualite = 1, lent = false, tour = 0;
 
     function measure() {
       const vw = document.documentElement.clientWidth;
@@ -49,30 +49,36 @@
       const b = STOPS[i], a = STOPS[Math.max(0, i - 1)], e = ease(t), last = i === STOPS.length - 1;
       if (!i) yb = STOPS[1].el.getBoundingClientRect().top;
       const cross = !i ? 1 : (i === 1 ? 1 : ease(t / 0.22)) * (last ? 1 : 1 - ease((t - 0.78) / 0.22)); // 1 = dans l'espace vide entre les sections
-      const g = { x: mix(a.x, b.x, e), y: mix(vh * 0.54, yb, cross), size: mix(a.size, b.size, e), op: Math.max(mix(a.rest, b.rest, e) >= 0.999 ? 1 : 0, cross) };
+      const g = { cross, x: mix(a.x, b.x, e), y: mix(vh * 0.54, yb, cross), size: mix(a.size, b.size, e), op: Math.max(mix(a.rest, b.rest, e) >= 0.999 ? 1 : 0, cross) };
       if (!a.rest || !b.rest) g.op = Math.max(cross, t >= 1 ? b.rest : t <= 0 ? a.rest : 0);
       for (const k in base0) g[k] = mix(i ? a.pose[k] : b.pose[k], b.pose[k], e);
       g.rz = mix(g.rz, FLAT, last ? 0 : cross); g.size = mix(g.size, Math.min(g.size, 150), cross);
       return g;
     }
     const frame = (now) => {
-      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      const dt = Math.min(0.1, (now - last) / 1000); last = now;
+      // Appareil ou navigateur lent : on baisse la finesse de la carte plutôt que la fluidité.
+      if (dt > 0 && dt < 0.1) { images++; duree += dt; }
+      if (images === 30) { if (duree / images > 0.024 && qualite > 0.4) { qualite *= 0.7; board.ratio(qualite); } else if (duree / images > 0.04) lent = true; images = duree = 0; }
       const g = goal(), f = 1 - Math.exp(-dt * 7);
       if (!cur) cur = { ...g, op: 0 };
+      const d = scrollY - sy; sy += d; cur.y -= d * cur.cross;                   // posée entre deux sections, elle défile avec la page
       let still = true;
       for (const k in g) { if (Math.abs(g[k] - cur[k]) > (k === 'x' || k === 'y' || k === 'size' ? 0.4 : 0.004)) still = false; cur[k] += (g[k] - cur[k]) * f; }
       if (!still) moved = now;
       flash *= Math.exp(-dt * 4); lx += (mx - lx) * f; ly += (my - ly) * f;
       const calm = 1 - ease((now - moved - 2500) / 1500);                        // le flottement s'éteint au repos
-      board.draw({ ...cur, rx: cur.rx + ly * 0.12, ry: cur.ry + lx * 0.14, flash }, now / 1000, calm);
-      host.style.transform = `translate3d(${cur.x - SIZE / 2}px, ${cur.y - SIZE / 2}px, 0) scale(${cur.size / SIZE})`;
+      if (!lent || tour++ % 3 === 0) board.draw({ ...cur, rx: cur.rx + ly * 0.12, ry: cur.ry + lx * 0.14, flash }, now / 1000, calm);
+      const posee = cur.cross > 0.5;                                             // le navigateur la fait défiler lui-même : pas de tremblement
+      host.style.position = posee ? 'absolute' : 'fixed';
+      host.style.transform = `translate3d(${cur.x - SIZE / 2}px, ${cur.y - SIZE / 2 + (posee ? sy : 0)}px, 0) scale(${cur.size / SIZE})`;
       host.style.opacity = cur.op;
       raf = document.hidden || now - moved > 4200 ? 0 : requestAnimationFrame(frame);
     };
     const wake = () => { moved = performance.now(); if (!raf && board && !document.hidden) { last = moved; raf = requestAnimationFrame(frame); } };
     const SIZE = 230;
 
-    const s = document.createElement('script'); s.src = base + 'esp32.js'; document.head.append(s);
+    const s = document.createElement('script'); s.src = base + 'esp32.js?v=2'; document.head.append(s);
     s.onload = () => {
       document.body.append(host);
       try { board = window.ESP32.mount(host, { low, mobile }); } catch { host.remove(); return; }
@@ -81,7 +87,7 @@
       tint(); new MutationObserver(tint).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
       board.canvas.addEventListener('webglcontextlost', () => { board = null; host.remove(); });
       measure(); new ResizeObserver(() => { measure(); wake(); }).observe(document.body);
-      addEventListener('scroll', wake, { passive: true }); document.addEventListener('visibilitychange', wake);
+      addEventListener('scroll', wake, { passive: true }); addEventListener('etire', wake); document.addEventListener('visibilitychange', wake);
       if (!mobile) addEventListener('pointermove', (e) => { mx = e.clientX / innerWidth * 2 - 1; my = e.clientY / innerHeight * 2 - 1; wake(); }, { passive: true });
       document.querySelector('#contact')?.addEventListener('click', (e) => { if (e.target.closest('a')) { flash = 1; wake(); } });
       wake();
